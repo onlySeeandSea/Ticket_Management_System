@@ -50,7 +50,7 @@ new #[Title('Departments')] class extends Component {
             ->withCount(['users', 'tickets'])
             ->when($this->search !== '', function (Builder $q) {
                 $term = '%'.str_replace(['%', '_'], ['\%', '\_'], $this->search).'%';
-                $q->where(fn (Builder $q) => $q->where('name', 'like', $term)->orWhere('code', 'like', $term));
+                $q->where(fn (Builder $q) => $q->whereLike('name', $term)->orWhereLike('code', $term));
             })
             ->orderBy('name')
             ->paginate(15);

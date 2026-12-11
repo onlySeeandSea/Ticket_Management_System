@@ -87,11 +87,11 @@ new class extends Component {
             ->when($this->group !== '', fn (Builder $q) => $q->whereHas('category', fn ($c) => $c->where('parent_id', (int) $this->group)))
             ->when(trim($this->search) !== '', function (Builder $q) {
                 $term = '%'.str_replace(['%', '_'], ['\%', '\_'], trim($this->search)).'%';
-                $q->where(fn (Builder $q) => $q->where('ticket_number', 'like', $term)
-                    ->orWhere('subject', 'like', $term)
-                    ->orWhere('client_last_name', 'like', $term)
-                    ->orWhere('client_first_name', 'like', $term)
-                    ->orWhere('client_id_number', 'like', $term));
+                $q->where(fn (Builder $q) => $q->whereLike('ticket_number', $term)
+                    ->orWhereLike('subject', $term)
+                    ->orWhereLike('client_last_name', $term)
+                    ->orWhereLike('client_first_name', $term)
+                    ->orWhereLike('client_id_number', $term));
             })
             // Queue: oldest first (first come, first served). Elsewhere: newest first.
             ->when($this->scope === 'queue', fn (Builder $q) => $q->orderBy('created_at'), fn (Builder $q) => $q->latest())

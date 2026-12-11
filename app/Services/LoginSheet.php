@@ -34,10 +34,10 @@ class LoginSheet
             })
             ->when(trim((string) ($filters['search'] ?? '')) !== '', function (Builder $q) use ($filters) {
                 $term = '%'.str_replace(['%', '_'], ['\%', '\_'], trim($filters['search'])).'%';
-                $q->where(fn (Builder $q) => $q->where('client_last_name', 'like', $term)
-                    ->orWhere('client_first_name', 'like', $term)
-                    ->orWhere('ticket_number', 'like', $term)
-                    ->orWhere('client_id_number', 'like', $term));
+                $q->where(fn (Builder $q) => $q->whereLike('client_last_name', $term)
+                    ->orWhereLike('client_first_name', $term)
+                    ->orWhereLike('ticket_number', $term)
+                    ->orWhereLike('client_id_number', $term));
             })
             ->orderBy('created_at')
             ->orderBy('id');

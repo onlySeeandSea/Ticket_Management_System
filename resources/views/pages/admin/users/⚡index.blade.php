@@ -53,9 +53,9 @@ new #[Title('Users')] class extends Component {
             ->with(['role', 'department'])
             ->when($this->search !== '', function (Builder $q) {
                 $term = '%'.str_replace(['%', '_'], ['\%', '\_'], $this->search).'%';
-                $q->where(fn (Builder $q) => $q->where('name', 'like', $term)
-                    ->orWhere('email', 'like', $term)
-                    ->orWhere('id_number', 'like', $term));
+                $q->where(fn (Builder $q) => $q->whereLike('name', $term)
+                    ->orWhereLike('email', $term)
+                    ->orWhereLike('id_number', $term));
             })
             ->when($this->role !== '', fn (Builder $q) => $q->whereHas('role', fn ($r) => $r->where('slug', $this->role)))
             ->when($this->status === 'active', fn (Builder $q) => $q->where('is_active', true))

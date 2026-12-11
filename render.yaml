@@ -1,0 +1,74 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Creates the Laravel web service (Docker) and a PostgreSQL database.
+services:
+  - type: web
+    name: mis-helpdesk
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: PSU MIS Helpdesk
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_TIMEZONE
+        value: Asia/Manila
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: info
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: mis-helpdesk-db
+          property: connectionString
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_ENCRYPT
+        value: "true"
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: MAIL_MAILER
+        value: log
+      - key: MAIL_FROM_ADDRESS
+        value: mis-helpdesk@example.edu
+      - key: HELPDESK_INSTITUTION_NAME
+        value: Pangasinan State University
+      - key: HELPDESK_CAMPUS
+        value: Lingayen
+      - key: HELPDESK_OFFICE
+        value: Management Information Systems Office
+      - key: HELPDESK_TICKET_PREFIX
+        value: MIS
+      - key: HELPDESK_SELF_REGISTRATION
+        value: "true"
+      - key: HELPDESK_ALLOWED_EMAIL_DOMAINS
+        sync: false
+      # First administrator, created on boot if it doesn't exist yet.
+      # Password: 12+ chars with upper, lower, number and symbol.
+      - key: HELPDESK_ADMIN_EMAIL
+        sync: false
+      - key: HELPDESK_ADMIN_NAME
+        value: System Administrator
+      - key: HELPDESK_ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: mis-helpdesk-db
+    plan: free
+    region: singapore
+    databaseName: mis_helpdesk
+    user: mis_helpdesk
