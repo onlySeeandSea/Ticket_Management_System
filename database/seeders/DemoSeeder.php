@@ -13,6 +13,7 @@ use App\Models\TicketCategory;
 use App\Models\User;
 use App\Services\TicketWorkflow;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -22,12 +23,16 @@ use RuntimeException;
  *   php artisan db:seed --class=DemoSeeder
  *
  * Demo accounts use the password from DEMO_PASSWORD (default "password").
+ *
+ * Hosted test deployments can opt in with DEMO_ALLOW_PRODUCTION=true, plus
+ * DEMO_EMAIL_DOMAIN (default example.edu) and DEMO_PASSWORDS, a JSON object of
+ * {"admin": "...", "supervisor": "...", ...} keyed by the address's local part.
  */
 class DemoSeeder extends Seeder
 {
     public function run(): void
     {
-        if (app()->isProduction()) {
+        if (app()->isProduction() && ! filter_var(env('DEMO_ALLOW_PRODUCTION', false), FILTER_VALIDATE_BOOL)) {
             throw new RuntimeException('DemoSeeder must not be run in production.');
         }
 
@@ -45,6 +50,12 @@ class DemoSeeder extends Seeder
 
         $mis = $departments->first();
         $password = env('DEMO_PASSWORD', 'password');
+        $passwords = json_decode((string) env('DEMO_PASSWORDS', '{}'), true) ?: [];
+        $domain = env('DEMO_EMAIL_DOMAIN', 'example.edu');
+
+        if (app()->isProduction() && count($passwords) < 6) {
+            throw new RuntimeException('DEMO_PASSWORDS must set a password for every demo account in production.');
+        }
 
         $accounts = [
             ['admin@example.edu', 'System Administrator', RoleSlug::Administrator, UserType::NonAcademic, $mis, 'F', null],
@@ -57,12 +68,14 @@ class DemoSeeder extends Seeder
 
         $users = [];
         foreach ($accounts as [$email, $name, $roleSlug, $type, $department, $sex, $idNumber]) {
+            $local = Str::before($email, '@');
+            $email = $local.'@'.$domain;
             $user = User::firstOrNew(['email' => $email]);
 
             if (! $user->exists) {
                 $user->fill([
                     'name' => $name,
-                    'password' => $password,
+                    'password' => $passwords[$local] ?? $password,
                     'user_type' => $type,
                     'sex' => $sex,
                     'id_number' => $idNumber,
@@ -72,12 +85,12 @@ class DemoSeeder extends Seeder
                 $user->role()->associate(Role::findBySlug($roleSlug));
                 $user->forceFill(['email_verified_at' => now(), 'is_active' => true])->save();
             }
-            $users[$email] = $user;
+            $users[$local] = $user;
         }
 
         $this->sampleTransactions($users);
 
-        $this->command?->info('Demo accounts created (password: DEMO_PASSWORD or "password"): '.implode(', ', array_column($accounts, 0)));
+        $this->command?->info('Demo accounts ready: '.implode(', ', array_map(fn ($u) => $u->email, $users)));
     }
 
     /** A few transactions in different states, created through the real workflow. */
@@ -89,16 +102,16 @@ class DemoSeeder extends Seeder
 
         $wf = app(TicketWorkflow::class);
         $cat = fn (string $slug) => TicketCategory::where('slug', $slug)->value('id');
-        $staff = $u['staff1@example.edu'];
+        $staff = $u['staff1'];
 
         // Online request waiting in the queue.
-        $wf->submit($u['student@example.edu'], [
+        $wf->submit($u['student'], [
             'category_id' => $cat('password-reset'),
             'description' => 'I cannot log in to the student portal after the semester break. It says my password is incorrect.',
         ]);
 
         // Online request being worked on.
-        $t = $wf->submit($u['faculty@example.edu'], [
+        $t = $wf->submit($u['faculty'], [
             'category_id' => $cat('class-list-correction'),
             'details' => ['subject_section' => 'IT 312 - BSIT 3A', 'school_year_term' => '2026-2027, 1st Semester'],
             'description' => 'Two enrolled students are missing from my class list for IT 312.',

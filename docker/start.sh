@@ -30,6 +30,9 @@ php artisan migrate --force
 php artisan db:seed --force
 php artisan helpdesk:sync-permissions || true
 php artisan helpdesk:bootstrap-admin || true
+if [ "$DEMO_ALLOW_PRODUCTION" = "true" ]; then
+    php artisan db:seed --class=DemoSeeder --force || echo "DemoSeeder failed; continuing" >&2
+fi
 
 chown -R www-data:www-data storage bootstrap/cache
 
